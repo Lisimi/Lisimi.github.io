@@ -1,89 +1,157 @@
 // @ts-check
-const parameters = new URLSearchParams(location.search);
-const projectId = parameters.get('id');
-const creativeProject = projects.find(project => project.id === projectId);
-const professionalProject = professionalCases.find(project => project.id === projectId);
-const currentProject = creativeProject ?? professionalProject;
-/** @type {Language} */
-let detailLanguage = parameters.get('lang') === 'en' ? 'en' : 'zh';
-/** @param {string} id @returns {HTMLElement} */
-function requiredElement(id) {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing element: ${id}`);
-  return element;
+const selected = [...projects, ...professionalCases].find(project => project.id === query.get('id'));
+const lightbox = getDialog('viewer');
+const lead = byId('lead-media');
+let showPrototype = false;
+/** @type {[number, Translation][]} */
+const chapterList = [
+  [0,bilingual('藍樓與紅樓','Blue and red towers')],
+  [157,bilingual('綠樓與黃樓','Green and yellow towers')],
+  [347,bilingual('拆除與重建','Demolition and rebuilding')],
+  [525,bilingual('雙模式存檔與續玩','Saving and resuming both modes')],
+  [625,bilingual('無盡模式 · 120 層','Endless mode · 120 floors')],
+  [832,bilingual('封頂失誤與結算','A missed roof and the final score')]
+];
+/** @param {HTMLVideoElement} video */
+function chapters(video) {
+  const list=byId('chapters');
+  list.hidden=false;
+  const heading=document.createElement('h2');
+  heading.textContent=tr('影片章節','Video chapters');
+  list.replaceChildren(heading);
+  const buttons=chapterList.map(([start,title])=>{
+    const button=document.createElement('button');
+    const stamp=document.createElement('span');
+    stamp.textContent=String(Math.floor(start/60)).padStart(2,'0') + ':' + String(start%60).padStart(2,'0');
+    button.append(stamp,title[language],icon('play'));
+    button.onclick=()=>{
+      video.currentTime=start;
+      video.play().catch(()=>video.focus());
+      if (matchMedia('(max-width: 760px)').matches) video.scrollIntoView({block:'center'});
+    };
+    list.append(button);
+    return button;
+  });
+  const highlight=()=>buttons.forEach((button,i)=>{
+    const active=video.currentTime>=chapterList[i][0] && video.currentTime<(chapterList[i+1]?.[0] ?? Infinity);
+    if (active) button.setAttribute('aria-current','true');
+    else button.removeAttribute('aria-current');
+  });
+  video.ontimeupdate=highlight;
+  highlight();
 }
-/** @param {Language} language */
-function renderDetail(language) {
-  detailLanguage = language;
-  document.documentElement.lang = language === 'zh' ? 'zh-Hant' : 'en';
-  const url = new URL(location.href); url.searchParams.set('lang', language); history.replaceState(null, '', url);
-  document.querySelectorAll('[data-zh][data-en]').forEach(element => {
-    if (element instanceof HTMLElement) element.textContent = element.dataset[language] ?? '';
-  });
-  document.querySelectorAll('[data-lang]').forEach(element => {
-    if (element instanceof HTMLElement) element.setAttribute('aria-pressed', String(element.dataset.lang === language));
-  });
-  document.querySelectorAll('.home-link').forEach(element => {
-    if (element instanceof HTMLAnchorElement) element.href = `index.html?lang=${language}${creativeProject ? '#play' : '#work'}`;
-  });
-  if (!currentProject) {
-    requiredElement('case-title').textContent = language === 'zh' ? '找不到這個項目' : 'Project not found';
-    requiredElement('case-description').textContent = language === 'zh' ? '請返回作品集選擇項目。' : 'Return to the portfolio to choose a project.';
-    requiredElement('case-aside').hidden = true;
-    document.querySelector('.project-next')?.setAttribute('hidden', '');
-    return;
-  }
-  document.title = `${currentProject.title[language]} — Simon Li`;
-  const description = currentProject.description[language];
-  const descriptionMeta = document.querySelector('meta[name="description"]');
-  descriptionMeta?.setAttribute('content', description);
-  requiredElement('case-title').textContent = currentProject.title[language];
-  requiredElement('case-description').textContent = description;
-  requiredElement('case-category').textContent = professionalProject ? professionalProject.category[language] : ({game:{zh:'遊戲開發',en:'Game development'},model:{zh:'3D 場景',en:'3D environment'},animation:{zh:'動畫製作',en:'Animation'}})[creativeProject?.category ?? 'game'][language];
-  const tags = requiredElement('case-tools'); tags.replaceChildren();
-  (professionalProject?.tools ?? creativeProject?.meta ?? '').split(' · ').forEach(tool => {
-    const tag = document.createElement('span'); tag.textContent = tool; tags.append(tag);
-  });
-  const sections = professionalProject?.sections ?? creativeSections[currentProject.id] ?? [];
-  const content = requiredElement('case-sections'); const nav = requiredElement('section-navigation');
-  content.replaceChildren(); nav.replaceChildren();
-  sections.forEach((section, index) => {
-    const article = document.createElement('section'); article.className = 'case-section'; article.id = `section-${index}`;
-    const heading = document.createElement('h2'); heading.textContent = section.heading[language];
-    const body = document.createElement('p'); body.textContent = section.body[language]; article.append(heading, body); content.append(article);
-    const link = document.createElement('a'); link.href = `#section-${index}`; link.textContent = `${String(index + 1).padStart(2, '0')}  ${section.heading[language]}`; nav.append(link);
-  });
-  requiredElement('case-note').textContent = professionalProject ? (professionalProject.id === 'bim' ? bilingual('Feelings Group\n主要實習項目 · 持續開發', 'Feelings Group\nPrimary internship project · Ongoing') : bilingual('Feelings Group\nAI 實習項目', 'Feelings Group\nAI internship project'))[language] : bilingual('個人作品集\n遊戲與 3D 創作', 'Personal portfolio\nGames & 3D work')[language];
-  const mediaSection = requiredElement('case-media-section'); mediaSection.hidden = !creativeProject?.gallery;
-  requiredElement('case-lead').hidden = !creativeProject;
-  requiredElement('lead-caption').textContent = creativeProject?.video ? bilingual('完整影片 · 保留原音軌', 'Full video · Original audio track')[language] : bilingual('場景全貌', 'Environment overview')[language];
-  const leadMedia = requiredElement('lead-media');
-  const media = requiredElement('case-media');
-  // Keep an existing video mounted when switching languages.
-  if (creativeProject && leadMedia.childElementCount === 0) {
-    if (creativeProject.video) {
-      const video = document.createElement('video'); video.src = creativeProject.video; video.poster = `assets/${creativeProject.image}`; video.controls = true; video.playsInline = true; video.preload = 'none'; leadMedia.append(video);
-    } else {
-      media.classList.add('detail-gallery');
-      const hero = document.createElement('img'); hero.src = `assets/${creativeProject.image}`; leadMedia.append(hero);
-      (creativeProject.gallery ?? [creativeProject.image]).slice(1).forEach((file, index) => {
-        const figure = document.createElement('figure'); const image = document.createElement('img'); image.src = `assets/${file}`; image.loading = 'lazy';
-        const caption = document.createElement('figcaption'); caption.textContent = String(index + 2).padStart(2, '0'); figure.append(image, caption); media.append(figure);
+/** @param {Work} item @param {string[]} files @param {number} index */
+function openImage(item,files,index) {
+  byId('viewer-title').textContent = titleOf(item);
+  lightbox.classList.toggle('portrait','portrait' in item && !!item.portrait);
+  gallery(byId('viewer-content'),byId('viewer-options'),files,titleOf(item),index);
+  showViewer(lightbox);
+}
+/** @param {Work} item @param {string} file @param {() => void} open */
+function photo(item,file,open) {
+  const button = document.createElement('button');
+  button.type='button'; button.className='photo';
+  const picture = new Image(); picture.src='assets/'+file; picture.alt=titleOf(item);
+  button.append(picture,icon('zoom'));
+  button.onclick=open;
+  return button;
+}
+/** @param {Work} item */
+function renderMedia(item) {
+  const creative = 'image' in item ? item : null;
+  const files = creative?.gallery || [];
+  const caption = byId('lead-caption');
+  const versions = byId('versions');
+  byId('case-lead').hidden = false;
+  const portrait = !!creative?.portrait;
+  document.querySelector('.detail-intro')?.classList.toggle('vertical',portrait);
+  if (creative?.video) {
+    if (!lead.querySelector('video')) lead.replaceChildren(makeVideo(creative,showPrototype));
+    const player = lead.querySelector('video');
+    if (item.id==='tower-bloxx' && player) chapters(player);
+    caption.textContent = creative.prototype ?
+      (showPrototype ? tr('A1 · 原型錄屏','A1 · Prototype gameplay') : tr('A2 · 完整遊戲錄屏','A2 · Full gameplay recording')) :
+      tr('完整示範影片','Full recording');
+    if (creative.prototype) {
+      versions.hidden=false;
+      versionButtons(versions,showPrototype,value=>{
+        showPrototype=value;
+        const next=makeVideo(creative,value);
+        lead.replaceChildren(next);
+        renderMedia(item);
+        next.play().catch(()=>next.focus());
+        if (matchMedia('(max-width: 760px)').matches) next.scrollIntoView({block:'center'});
       });
     }
+  } else if (creative || item.id==='bim') {
+    const images = creative ? files : ['ifc-viewer.webp'];
+    const button = photo(item,images[0],()=>openImage(item,images,0));
+    button.setAttribute('aria-label',tr('放大畫面','Enlarge image'));
+    lead.replaceChildren(button);
+    caption.textContent = creative ? tr('場景全貌','Environment overview') : tr('IFC Viewer 實際介面 · 燈光遮擋檢測','IFC Viewer interface · Light obstruction results');
+  } else {
+    const img = new Image(); img.src='assets/study-' + item.id + '.svg'; img.alt='';
+    lead.replaceChildren(img);
+    caption.textContent = tr('概念示意圖','Concept illustration');
   }
-  leadMedia.querySelectorAll('img').forEach(image => {image.alt = currentProject.title[language];});
-  media.querySelectorAll('img').forEach((image,index) => {image.alt = `${currentProject.title[language]} — ${language === 'zh' ? '角度' : 'View'} ${index+2}`;});
-  requiredElement('case-media-caption').textContent = creativeProject?.video ? bilingual('完整影片 · 保留原音軌', 'Full video · Original audio track')[language] : bilingual('多角度場景展示', 'Environment views')[language];
-  const allProjects = [...professionalCases, ...projects];
-  const index = allProjects.findIndex(project => project.id === currentProject.id);
-  const next = allProjects[(index + 1) % allProjects.length];
-  const nextLink = requiredElement('next-project');
-  if (nextLink instanceof HTMLAnchorElement) {nextLink.href = `project.html?id=${next.id}&lang=${language}`; nextLink.textContent = next.title[language];}
+  if (!files.length) return;
+  const media = byId('case-media');
+  byId('case-media-section').hidden=false;
+  byId('case-media-caption').textContent = portrait ? tr('手機遊戲截圖','Mobile screenshots') : tr('多角度場景展示','Environment views');
+  media.classList.toggle('vertical',portrait);
+  media.replaceChildren();
+  files.forEach((file,index)=>{
+    const button = photo(item,file,()=>openImage(item,files,index));
+    const img = button.querySelector('img');
+    if (img) img.loading='lazy';
+    button.setAttribute('aria-label',tr('放大第 ' + (index+1) + ' 張','Enlarge image ' + (index+1)));
+    media.append(button);
+  });
 }
-document.querySelectorAll('[data-lang]').forEach(button => button.addEventListener('click', () => {
-  if (!(button instanceof HTMLElement)) return;
-  const language = button.dataset.lang;
-  if (language === 'zh' || language === 'en') renderDetail(language);
-}));
-renderDetail(detailLanguage);
+function renderDetail() {
+  const state = new URLSearchParams({lang:language});
+  const filter = query.get('filter');
+  if (filter && ['game','model','animation','software'].includes(filter)) state.set('filter',filter);
+  if (query.get('show')==='all') state.set('show','all');
+  document.querySelectorAll('a.home-link').forEach(a=>{
+    a.setAttribute('href','index.html?' + (a.classList.contains('brand') ? 'lang='+language : state.toString()+'#work'));
+  });
+  if (!selected) {
+    byId('case-title').textContent = tr('找不到這個項目','Project not found');
+    byId('case-description').textContent = tr('請返回作品集選擇項目。','Return to the portfolio to choose a project.');
+    document.querySelector('.project-body')?.setAttribute('hidden','');
+    document.querySelector('.project-next')?.setAttribute('hidden','');
+    return;
+  }
+  document.title = titleOf(selected) + ' — Simon Li';
+  const description = selected.description[language];
+  document.querySelector('meta[name="description"]')?.setAttribute('content',description);
+  byId('case-title').textContent = titleOf(selected);
+  byId('case-description').textContent = description;
+  byId('case-category').textContent = categoryOf(selected);
+  const tools = 'tools' in selected ? selected.tools : selected.meta;
+  byId('case-tools').replaceChildren(...tools.split(' · ').map(tool=>{
+    const tag=document.createElement('span'); tag.textContent=tool; return tag;
+  }));
+  const sections = 'sections' in selected ? selected.sections : creativeSections[selected.id];
+  const content = byId('case-sections');
+  const nav = byId('section-navigation');
+  content.replaceChildren(); nav.replaceChildren();
+  sections.forEach((part,index)=>{
+    const article = document.createElement('section');
+    article.className = 'case-section'; article.id = 'section-' + index;
+    const heading = document.createElement('h2'); heading.textContent = part.heading[language];
+    const body = document.createElement('p'); body.textContent = part.body[language];
+    article.append(heading,body); content.append(article);
+    const link = document.createElement('a'); link.href = '#' + article.id;
+    link.textContent = String(index+1).padStart(2,'0') + '   ' + part.heading[language]; nav.append(link);
+  });
+  byId('case-note').textContent = 'tools' in selected ? tr('Feelings Group · AI 實習','Feelings Group · AI internship') :
+    selected.solo ? tr('個人開發 · HKCT 2026','Solo development · HKCT 2026') : 'Simon Li / ' + selected.meta;
+  renderMedia(selected);
+  const next = workList[(workList.indexOf(selected)+1) % workList.length];
+  const nextLink=byId('next-project');
+  nextLink.setAttribute('href',detailURL(next.id));
+  nextLink.replaceChildren(titleOf(next),icon('right'));
+}
+initLanguage(renderDetail);

@@ -44,6 +44,34 @@ const professionalCases = [
 ];
 /** @type {Record<string, CaseSection[]>} */
 const creativeSections = {
+  'tower-bloxx': [
+    section(bilingual('吊鈎與落點', 'Timing the drop'), bilingual(
+      '我用正弦函數控制吊鈎擺動。鬆鈎時，樓層保留吊鈎 55% 的水平速度，再受重力牽引。兩層重疊至少一半才算落穩，中心偏差在樓寬的 5% 以內就會自動對齊，判定為 PERFECT。',
+      'I used a sine wave to swing the hook. A released floor keeps 55% of its horizontal speed as gravity takes over. It needs at least 50% overlap to stay up. A drop within 5% of the centre snaps into place for a perfect landing.')),
+    section(bilingual('搖擺與連鎖倒塌', 'Sway and chain reactions'), bilingual(
+      '塔身越高、各層平均重疊越少，塔頂晃動就越明顯。我按相對高度的平方分配每層的位移，讓底部保持穩定。當上層掉落，衝擊會逐層往下傳，直到下一層能夠承受為止。',
+      'Taller towers with less overlap sway further. I scaled each floor’s movement by the square of its relative height so the base stays steady. When a floor falls, the impact travels down until it reaches a joint strong enough to hold.')),
+    section(bilingual('城建與無盡模式', 'City and Endless modes'), bilingual(
+      '城建模式把完成的樓房放進 5 × 5 地圖。紅樓必須緊鄰藍樓，不能只在對角線接觸。我讓地塊提示和放置操作共用同一套判斷。無盡模式則可以持續向上建造，錄屏展示了從街道到太空的 120 層挑戰。',
+      'In City mode, finished towers go on a 5 × 5 grid. A red tower must share an edge with a blue one. I use the same rule for highlighting valid plots and accepting a drop. In Endless mode the skyline gives way to space, as the 120-floor run in the demo shows.')),
+    section(bilingual('長局效能與續玩', 'Saving a tall tower'), bilingual(
+      '我把樓層位置和連接率與畫面上的物件分開保存，循環使用樓層、住戶和背景物件。讀取本機 JSON 存檔後，遊戲會重建塔身，還原居民數和剩餘生命。',
+      'I store positions and overlap separately from visible objects. Pools reuse floors, residents and background elements. A local JSON save restores the tower, its residents and the remaining lives when the player returns.'))
+  ],
+  'fishing-frenzy': [
+    section(bilingual('A1 · 連線捕魚原型', 'A1 · The fishing prototype'), bilingual(
+      '我先讓玩家以手指連起至少三條相鄰的同種魚。魚群一直在移動，因此每次延伸連線都要檢查魚種、距離和中間是否有阻擋。鬆手後，選中的魚會逐條飛入水槽。',
+      'I started with a gesture that links at least three neighbouring fish of the same species. The shoal keeps moving, so each new link checks species, distance and obstructions. Releasing the gesture sends the catch to the tank one fish at a time.')),
+    section(bilingual('水槽如何影響魚群', 'How the tank changes play'), bilingual(
+      '四種魚各收集五條後，水槽便可觸發火山或漩渦。我用 Unity 2D 物理系統分開處理水流推力、吸引力和捕獲範圍。技能清除的魚不會再次為水槽充能，避免技能無限循環。',
+      'Collecting five of each of the four species charges a volcano or whirlpool. I separated currents, suction and capture zones with Unity 2D physics. Fish cleared by those two effects never refill the tank, so a skill cannot keep triggering itself.')),
+    section(bilingual('A2 · 四種特效魚', 'A2 · Four special fish'), bilingual(
+      '河豚可以捕獲附近的魚，電鰻會沿同種魚連鎖放電，變色水母可以接起斷開的路徑。以時鐘魷魚結束連線，則會按捕獲數量增加 4、8 或 12 秒。',
+      'The pufferfish catches nearby fish. The eel targets a single species and the jellyfish bridges a gap in a chain. Finishing a chain with a clock squid adds 4, 8 or 12 seconds depending on the size of the catch.')),
+    section(bilingual('計時、連擊與結算', 'Scoring against the clock'), bilingual(
+      '每局從 60 秒開始。玩家在 4 秒內再次成功連線，就能延續連擊，倍率最高達 10 倍。時間歸零時我會先停止接收操作，等已確認的捕獲與技能結束，再結算分數並儲存最高紀錄。',
+      'A round starts at 60 seconds. Linking again within four seconds keeps the combo alive, up to 10×. When time runs out, input stops while confirmed catches and skills finish. Only then does the game total the score and save the personal best.'))
+  ],
   punk:[section(presentation,bilingual('以四個角度呈現立體街景。建築高低差、外露管線與霓虹招牌形成場景的主要視覺層次。','Four views of a layered streetscape. Building heights, exposed pipes and neon signs form the main visual layers.')),section(bilingual('觀看重點','What to look for'),bilingual('從整體構圖觀察平台與建築的關係，再切換側面與高角度畫面，查看空間配置與局部造型。','Start with the relationship between platforms and buildings, then switch to side and elevated views to inspect the layout and individual forms.'))],
   furnace:[section(presentation,bilingual('以熔爐為視覺中心，搭配平台、石材、金屬構件與管道。暖色火光串聯整體場景。','A furnace-centred environment combining platforms, stonework, metal structures and pipework, connected by warm firelight.')),section(bilingual('觀看重點','What to look for'),bilingual('七張圖片涵蓋全景、入口與局部細節，可比較不同角度下的結構配置、材質與光影。','Seven images cover wide views, the entrance and close-up details, allowing comparison of structure, materials and lighting from different angles.'))],
   rpg:[section(goal,bilingual('建立由 NPC 對話、任務推進與回合制戰鬥組成的冒險流程。','Build an adventure flow combining NPC dialogue, quest progression and turn-based combat.')),section(contribution,bilingual('以 Timeline 和 Animation 製作開場動畫，使用 Fungus 實作任務流程，並以程式實作戰鬥系統。','Created the opening with Timeline and Animation, implemented quests with Fungus, and programmed the combat system.')),section(mechanics,bilingual('與 NPC 對話 → 完成一系列任務 → 前往第二場景 → 擊敗敵人。','Talk to NPCs → complete a series of quests → enter the second scene → defeat the enemy.')),section(resources,bilingual('場景使用免費資源搭建。此項目展示的工作重點為場景組合、流程與戰鬥實作。','Scenes were assembled from free assets. The focus is scene assembly, game flow and combat implementation.'))],
