@@ -6,17 +6,6 @@ const viewerOptions = byId('viewer-options');
 const expandButton = byId('expand');
 const filters = document.querySelectorAll('button[data-filter]');
 const resume = byId('resume');
-if (resume instanceof HTMLAnchorElement && location.protocol === 'file:') {
-  resume.removeAttribute('download');
-  resume.target='_blank';
-  resume.rel='noopener';
-  const label=resume.querySelector('[data-zh]');
-  if (label instanceof HTMLElement) {
-    label.dataset.zh='查看簡歷';
-    label.dataset.en='View CV';
-    resume.replaceChildren(icon('document'),label);
-  }
-}
 const featured = byId('spotlight');
 const slides = [...document.querySelectorAll('.slide')];
 const initialFilter = query.get('filter');
@@ -208,6 +197,8 @@ byId('copy').onclick = async ()=>{
 };
 initLanguage(()=>{
   document.title = tr('Simon Li 李詩珉 — AI 與軟件開發','Simon Li — AI & Software Developer');
+  resume.setAttribute('href', tr('assets/Shimin_Li_Resume_ZH.pdf','assets/Shimin_Li_Resume_EN.pdf'));
+  resume.setAttribute('hreflang', document.documentElement.lang);
   renderGrid(); showSlide(0);
 });
 if (location.hash==='#play') {

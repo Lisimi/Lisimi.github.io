@@ -13,8 +13,8 @@ Keep this entire folder when moving or sharing it, including its relative paths.
 
 - `projects.js` stores game, 3D and animation entries. `case-studies.js` contains the English and Traditional Chinese case studies.
 - `common.js` lists the games with title covers in `titleGameIds`. The default grid shows those games followed by VisBIM. Expanding it reveals the remaining games, 3D scenes and animations. The hero carousel uses the `data-slide` entries in `index.html`.
-- `assets/assembly.webp` is a concept illustration. `assets/ifc-viewer.webp` shows the real application. The English CV is stored in `assets/Shimin_Li_Resume_EN.pdf`.
-- The site works from disk or a static host with no build command. The CV opens in a new tab on disk and downloads over HTTP.
+- `assets/assembly.webp` is a concept illustration. `assets/ifc-viewer.webp` shows the real application.
+- The site works from disk or a static host with no build command. The CV opens in a new tab using `assets/Shimin_Li_Resume_ZH.pdf` for Traditional Chinese or `assets/Shimin_Li_Resume_EN.pdf` for English.
 
 ## 视频优化 / Video optimisation
 
